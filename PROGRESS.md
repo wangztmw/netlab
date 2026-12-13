@@ -10,19 +10,22 @@
 ## 环境
 
 - [x] `make doctor` 全 PASS（QEMU 11.0.1 / HVF / arm64）
-- [x] `make l0` 出 BER–SNR 曲线（SNR=2dB 时 Manchester 6.2e-3 vs NRZ 3.8e-2）
+- [x] `make phys` 出 BER–SNR 曲线（附录 A，不在主线）
+- [x] `make check LAB=l3-01-ipv4-checksum` 12 项通过（RFC1071 向量 + RFC1624 增量更新）
 - [x] `make check LAB=l1-02-raw-frame` 帧格式 10 项通过
 - [ ] `make image` 完成下载（当前网络不稳，需重试）
 - [ ] `make up TOPO=p2p` 两台 VM 起来并且 ping 通
 
 ---
 
-## L0 · 位与符号
+## 附录 A · 物理与符号（选做，默认跳过，零硬件）
 
-- [x] L0-1 曼彻斯特编解码 — BER–SNR 曲线已出，与理论趋势一致
-- [ ] L0-2 眼图与采样判决
-- [x] L0-3 线路码对比 — NRZ/Manchester/4B5B 同图
-- [ ] L0-4 帧定界与比特填充
+- [x] A-1 曼彻斯特编解码 — BER–SNR 曲线已出（`make phys`）
+- [ ] A-2 眼图与采样判决
+- [x] A-3 线路码对比 — NRZ/Manchester/4B5B 同图
+- [ ] A-4 帧定界与比特填充
+
+> **主线不需要这一层。** 它属于通信原理，不属于计算机网络。
 
 ## L1 · 帧
 
@@ -42,7 +45,7 @@
 
 ## L3 · 包
 
-- [ ] L3-1 IPv4 头 + 校验和
+- [x] L3-1 IPv4 头 + 校验和 — 12 项验收 PASS（含 200 轮 RFC1624 随机测试）
 - [ ] L3-2 ICMP echo
 - [ ] L3-3 分片与重组
 - [ ] L3-4 路由表与转发
@@ -101,7 +104,7 @@
 | `tool/topo.py` | 可用 | YAML → 启停（listen/connect/mcast 顺序已处理） |
 | `tool/rawframe.py` | 可用 | 在 Linux guest 内运行 |
 | `tool/pcapviz.py` | 可用 | timeline / mermaid / flows |
-| `tool/channel/ber_snr.py` | 可用 | 三种线路码的 BER–SNR |
+| `tool/channel/ber_snr.py` | 可用（附录 A） | 三种线路码的 BER–SNR，**不在主线** |
 | `scripts/doctor.py` | 可用 | 逐项 PASS/FAIL + 修复命令 |
 | `scripts/fetch_image.py` | 可用 | 自动取 latest-stable 的 virt ISO |
 

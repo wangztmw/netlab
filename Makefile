@@ -46,9 +46,12 @@ wire:
 	  --rate $(or $(RATE),0) --jitter $(or $(JITTER),0) --flip $(or $(FLIP),0) \
 	  --seed $(or $(SEED),7) --pcap .run/wire.pcap --ctl 1299
 
-## l0: 跑 L0 信道模型，出 BER–SNR 曲线
-l0:
-	@$(PY) tool/channel/ber_snr.py --out .run/l0-ber-snr.csv
+## phys: 附录 A（可选）— 跑信道模型，出 BER–SNR 曲线。主线不需要它
+phys:
+	@mkdir -p .run && $(PY) tool/channel/ber_snr.py --out .run/phys-ber-snr.csv
+
+## l0: phys 的别名（兼容旧习惯）
+l0: phys
 
 ## clean: 清掉运行态（保留镜像）
 clean:
@@ -58,4 +61,4 @@ clean:
 reset: clean
 	@rm -rf .cache && echo "已清理 .cache/"
 
-.PHONY: help doctor image up down status lab check wire l0 clean reset
+.PHONY: help doctor image up down status lab check wire phys l0 clean reset
