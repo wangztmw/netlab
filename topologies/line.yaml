@@ -1,0 +1,34 @@
+# line —— 带损伤的线路（A ── wire.py ── B）
+#
+#   A ──1241──► wire.py ──► 1242 ── B
+#                └── delay / jitter / loss / flip / rate / reorder
+#
+# 用途：L4 重传、L5 拥塞、L7 分区注入
+#
+# 注意：QEMU 本身不节流，本地链路能跑满几个 Gbps。
+#       不给 rate 就没有拥塞，L5 的实验全部失效。
+
+name: line
+description: 两台 VM，中间一台线路仿真器，可注入任意损伤
+
+nodes:
+  - name: A
+    role: guest
+    ip: 10.0.0.1/24
+    net: connect:127.0.0.1:1241
+  - name: B
+    role: reference
+    ip: 10.0.0.2/24
+    net: connect:127.0.0.1:1242
+
+links:
+  - name: wire
+    tool: wire.py
+    ports: [1241, 1242]
+    impair:
+      delay_ms: 20
+      jitter_ms: 2
+      loss: 0.01
+      rate_kbps: 0
+    control_port: 1299
+    pcap: .run/wire.pcap

@@ -1,0 +1,57 @@
+# dumbbell —— 哑铃拓扑（拥塞实验的标准形状）
+#
+#   S1 ─┐                        ┌─ D1
+#       ├─ R1 ══ bottleneck ══ R2 ┤
+#   S2 ─┘   (10 Mbps, 20ms RTT)  └─ D2
+#
+# 用途：L5-2 三种拥塞算法对比、L5-5 多流公平性、L5-4 AQM
+#
+# 关键：瓶颈限速必须由 wire.py 的 --rate 提供。
+#       QEMU 不做流量整形，不收窄带宽你永远看不到拥塞。
+
+name: dumbbell
+description: 哑铃拓扑，中间一条限速瓶颈链路
+
+nodes:
+  - name: S1
+    role: sender
+    ip: 10.1.0.11/24
+    gateway: 10.1.0.1
+    net: listen:1401
+  - name: S2
+    role: sender
+    ip: 10.1.0.12/24
+    gateway: 10.1.0.1
+    net: listen:1402
+  - name: R1
+    role: router
+    ip: 10.1.0.1/24
+    net: listen:1403
+    sysctl:
+      net.ipv4.ip_forward: 1
+  - name: R2
+    role: router
+    ip: 10.2.0.2/24
+    net: connect:127.0.0.1:1403
+    sysctl:
+      net.ipv4.ip_forward: 1
+  - name: D1
+    role: receiver
+    ip: 10.3.0.21/24
+    gateway: 10.3.0.1
+    net: listen:1404
+  - name: D2
+    role: receiver
+    ip: 10.3.0.22/24
+    gateway: 10.3.0.1
+    net: listen:1404
+
+links:
+  - name: bottleneck
+    tool: wire.py
+    ports: [1403, 1404]
+    impair:
+      delay_ms: 10
+      loss: 0
+      rate_kbps: 10000        # 10 Mbps 瓶颈
+    control_port: 1499

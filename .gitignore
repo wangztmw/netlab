@@ -1,0 +1,9 @@
+.run/
+.cache/
+*.iso
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+*.png
+!docs/**/*.png

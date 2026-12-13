@@ -1,0 +1,36 @@
+# router —— 三跳路径（A ─ R ─ B），R 做转发
+#
+#   A ──10.0.1.0/24──► R ──10.0.2.0/24──► B
+#                      │
+#                      └ eth0: 10.0.1.1   eth1: 10.0.2.1
+#
+# 用途：L3-4 路由表与转发、L3-5 traceroute、L7-4 路由协议
+#
+# R 需要两个网口 —— vm.py 目前每台 VM 只接一根线，
+# 所以在 R 上先起一个网口，再手工 attach（见 docs/l7-system.md）。
+
+name: router
+description: A–R–B 三跳，R 是路由器（两个网口，各自一根线）
+
+nodes:
+  - name: A
+    role: guest
+    ip: 10.0.1.10/24
+    gateway: 10.0.1.1
+    net: listen:1301
+
+  - name: R
+    role: router
+    ip: 10.0.1.1/24
+    gateway: 10.0.2.1
+    net: connect:127.0.0.1:1301
+    sysctl:
+      net.ipv4.ip_forward: 1
+
+  - name: B
+    role: reference
+    ip: 10.0.2.20/24
+    gateway: 10.0.2.1
+    net: listen:1302
+
+links: []

@@ -1,0 +1,21 @@
+# p2p —— 一根虚拟网线（点对点）
+#
+#   A ──listen:1234──┬──connect:1234── B
+#
+# 用途：L1-1 双机链路、L1-2 裸帧手发、L3/L4 全部实验的基础
+
+name: p2p
+description: 两台 VM，一根虚拟网线（无损伤）
+
+nodes:
+  - name: A
+    role: guest            # 跑你的实现
+    ip: 10.0.0.1/24
+    mac: "02:00:00:00:00:01"
+    net: listen:1234
+
+  - name: B
+    role: reference        # 跑 Linux 内核栈做对照
+    ip: 10.0.0.2/24
+    mac: "02:00:00:00:00:02"
+    net: connect:127.0.0.1:1234

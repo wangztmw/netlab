@@ -1,0 +1,30 @@
+# hub —— 三机共享广播域（虚拟 Hub）
+#
+#   A ─┐
+#   B ─┼─ mcast 230.0.0.1:1234
+#   C ─┘
+#
+# 用途：L1-3 软件 Hub 对照、L1-4 交换机的泛洪基线
+#
+# 关键：mcast 模式下每个 NIC 都收到全部帧。这不是缺陷，
+#       是你做「泛洪 vs MAC 学习」对比实验的天然条件。
+
+name: hub
+description: 三台 VM 共享一个广播域（Hub 行为）
+
+nodes:
+  - name: A
+    role: guest
+    ip: 10.0.0.1/24
+    mac: "02:00:00:00:00:01"
+    net: mcast:230.0.0.1:1234
+  - name: B
+    role: guest
+    ip: 10.0.0.2/24
+    mac: "02:00:00:00:00:02"
+    net: mcast:230.0.0.1:1234
+  - name: C
+    role: guest
+    ip: 10.0.0.3/24
+    mac: "02:00:00:00:00:03"
+    net: mcast:230.0.0.1:1234
