@@ -136,16 +136,20 @@ def cmd_timeline(a):
     t0 = pkts[0].ts
     print(f"{'t(ms)':>9}  {'src':>21}  {'dst':>21}  {'proto':<5} {'flags':<6} {'len':>5}  note")
     print("-" * 100)
-    seen_seq: dict[str, int] = {}
+    # 重传 vs 乱序的判别（关键：seq 相同 = 重传，seq 更小但没见过 = 乱序）
+    seen: set[tuple[str, int]] = set()
+    max_end: dict[str, int] = {}
     for p in pkts:
         note = ""
         if p.proto == "TCP" and p.payload > 0:
-            mx = seen_seq.get(p.flow, -1)
-            if p.seq < mx:
-                note = "REORDER"
-            elif p.seq == mx:
+            end = p.seq + p.payload
+            key = (p.flow, p.seq)
+            if key in seen:
                 note = "RETRANSMIT"
-            seen_seq[p.flow] = max(mx, p.seq + p.payload)
+            elif p.seq < max_end.get(p.flow, p.seq):
+                note = "REORDER"
+            seen.add(key)
+            max_end[p.flow] = max(max_end.get(p.flow, end), end)
             if p.win == 0 and "A" in p.flags:
                 note = (note + " ZERO-WIN").strip()
         elif p.proto == "ARP":

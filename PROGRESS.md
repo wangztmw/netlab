@@ -1,5 +1,7 @@
 # PROGRESS
 
+> 重启项目先看 [HANDOFF.md](HANDOFF.md)（上次做到哪 / 下一步唯一命令）。
+
 勾选规则：**只有 `make check LAB=xxx` 退出码 0 才能打勾。**
 "我实现了"不算，"看起来跑起来了"不算。
 

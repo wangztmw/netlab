@@ -241,9 +241,10 @@ class Wire:
 
             await self.bucket.take(len(frame))
 
-            frame = self.imp.damage(frame) or frame
-            if frame is not self.imp.damage.__self__:     # 仅用于确认发生过翻转
-                pass
+            damaged = self.imp.damage(frame)
+            if damaged is not None and damaged != frame:
+                self.stats["flipped"] += 1
+                frame = damaged
 
             dst = self.endpoints.get(other)
             if dst is None:
