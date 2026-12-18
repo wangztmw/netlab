@@ -53,6 +53,13 @@ phys:
 ## l0: phys 的别名（兼容旧习惯）
 l0: phys
 
+## learn: 在浏览器打开知识篇（讲解 HTML，见 learn/）
+learn:
+	@case "$$(uname)" in \
+	  Darwin) open learn/index.html ;; \
+	  *) xdg-open learn/index.html 2>/dev/null || echo "请手动打开 learn/index.html" ;; \
+	esac
+
 ## clean: 清掉运行态（保留镜像）
 clean:
 	@rm -rf .run && echo "已清理 .run/"
@@ -61,4 +68,4 @@ clean:
 reset: clean
 	@rm -rf .cache && echo "已清理 .cache/"
 
-.PHONY: help doctor image up down status lab check wire phys l0 clean reset
+.PHONY: help doctor image up down status lab check wire phys l0 learn clean reset

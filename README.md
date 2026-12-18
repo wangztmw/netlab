@@ -9,7 +9,7 @@
 **设计原则：** 每一层的验收标准都必须是**一条命令 / 一个数字 / 一张图**，
 而不是"我实现了"。
 
-> **先看知识篇（一页 HTML，可交互）：[index.html](index.html)** —— 用「一个包的一生」把整条链路讲透。
+> **先看知识篇（一页 HTML，可交互）：[learn/index.html](learn/index.html)** —— 用「一个包的一生」把整条链路讲透。
 >
 > **重启这个项目？先看 [HANDOFF.md](HANDOFF.md)。** 30 秒回到现场 + 下一步唯一命令。
 
@@ -92,7 +92,7 @@ make lab L1-2
 
 ```
 .
-├── index.html           知识篇：一页可交互 HTML（先看这个）
+├── learn/               知识篇：讲解用 HTML（先看 learn/index.html）
 ├── HANDOFF.md           重启入口：上次做到哪、下一步唯一命令、定过的决策
 ├── README.md            你在这里
 ├── ROADMAP.md           46 个实验的总表（目标 / 验收 / 工时 / 难度）
