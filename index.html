@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你按下回车的那 0.1 秒 · 计算机网络一次讲透</title>
+<style>
+:root{
+  --bg:#fbfaf8; --panel:#ffffff; --ink:#18181b; --muted:#71717a;
+  --line:#e7e3dc; --accent:#c2410c; --accent-soft:#fff2e8;
+  --ok:#15803d; --warn:#b45309; --bad:#be123c;
+  --l1:#2563eb; --l2:#0d9488; --l3:#d97706; --l4:#7c3aed;
+  --l5:#dc2626; --l6:#0891b2; --l7:#4f46e5; --ox:#65a30d;
+  --radius:14px;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141312; --panel:#1c1b1a; --ink:#f4f2ef; --muted:#a1a1aa;
+    --line:#2c2a27; --accent:#fb923c; --accent-soft:#2a1d12;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#fb7185;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:58px}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); font-size:17px; line-height:1.78;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+a{color:var(--accent); text-decoration:none;
+  border-bottom:1px solid color-mix(in srgb, var(--accent) 35%, transparent)}
+a:hover{border-bottom-color:var(--accent)}
+code{font-family:var(--mono); font-size:.86em;
+  background:color-mix(in srgb, var(--ink) 7%, transparent);
+  padding:.12em .42em; border-radius:5px}
+.wrap{max-width:820px; margin:0 auto; padding:0 22px}
+
+/* ---------- hero ---------- */
+.hero{position:relative; overflow:hidden; padding:84px 0 52px; border-bottom:1px solid var(--line)}
+.hero::before{
+  content:""; position:absolute; inset:0;
+  background-image:radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0);
+  background-size:22px 22px; opacity:.8;
+  mask-image:linear-gradient(to bottom, rgba(0,0,0,.9), transparent);
+}
+.hero .wrap{position:relative}
+.eyebrow{font-family:var(--mono); font-size:.76rem; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--accent); margin:0 0 16px}
+h1{font-size:clamp(2.3rem,6vw,3.6rem); line-height:1.06; letter-spacing:-.035em;
+  margin:0 0 22px; font-weight:800}
+.lede{font-size:1.14rem; color:var(--muted); max-width:620px; margin:0 0 30px}
+.facts{display:flex; flex-wrap:wrap; gap:9px; margin:0}
+.facts span{font-size:.84rem; padding:6px 13px; border:1px solid var(--line);
+  border-radius:999px; background:var(--panel); color:var(--ink)}
+
+/* ---------- nav ---------- */
+nav.toc{position:sticky; top:0; z-index:30;
+  background:color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+nav.toc .inner{max-width:820px; margin:0 auto; padding:9px 22px;
+  display:flex; gap:20px; overflow-x:auto; white-space:nowrap;
+  font-size:.84rem; scrollbar-width:none}
+nav.toc .inner::-webkit-scrollbar{display:none}
+nav.toc a{color:var(--muted); border:none}
+nav.toc a:hover{color:var(--ink)}
+
+/* ---------- sections ---------- */
+section{padding:70px 0; border-bottom:1px solid var(--line)}
+.chap{font-family:var(--mono); font-size:.78rem; letter-spacing:.14em;
+  color:var(--accent); margin:0 0 10px}
+h2{font-size:clamp(1.7rem,3.6vw,2.3rem); line-height:1.15;
+  letter-spacing:-.025em; margin:0 0 18px; font-weight:750}
+h3{font-size:1.28rem; margin:44px 0 12px; letter-spacing:-.01em}
+h4{font-size:1.02rem; margin:26px 0 8px}
+p{margin:0 0 16px}
+ul,ol{padding-left:1.25em; margin:0 0 16px}
+li{margin:7px 0}
+strong{font-weight:650}
+
+/* ---------- callouts ---------- */
+.note,.warn,.aha{border-left:3px solid var(--accent); padding:15px 19px;
+  margin:26px 0; border-radius:0 10px 10px 0; background:var(--accent-soft)}
+.warn{border-left-color:var(--warn);
+  background:color-mix(in srgb, var(--warn) 9%, var(--panel))}
+.aha{border-left-color:var(--ok);
+  background:color-mix(in srgb, var(--ok) 9%, var(--panel))}
+.note p:last-child,.warn p:last-child,.aha p:last-child{margin:0}
+
+/* ---------- tables ---------- */
+table{width:100%; border-collapse:collapse; margin:22px 0; font-size:.92rem}
+th{text-align:left; font-weight:600; color:var(--muted); font-size:.8rem;
+  letter-spacing:.02em; padding:8px 12px 8px 0; border-bottom:1px solid var(--line)}
+td{padding:9px 12px 9px 0; border-bottom:1px solid var(--line); vertical-align:top}
+tr:last-child td{border-bottom:none}
+
+/* ---------- buttons ---------- */
+.btn{font:inherit; font-size:.84rem; padding:7px 14px; border-radius:9px;
+  border:1px solid var(--ink); background:var(--ink); color:var(--bg);
+  cursor:pointer; transition:opacity .15s, transform .1s}
+.btn:hover{opacity:.85}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.35; cursor:default}
+.btn.ghost{background:transparent; color:var(--ink); border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink); opacity:1}
+
+/* ---------- ladder (封装) ---------- */
+.widget{border:1px solid var(--line); border-radius:var(--radius);
+  background:var(--panel); padding:20px; margin:26px 0}
+.widget-head{display:flex; justify-content:space-between; align-items:center;
+  gap:12px; margin-bottom:16px; flex-wrap:wrap}
+.widget-title{font-size:.86rem; font-weight:600}
+.widget-ctl{display:flex; gap:8px}
+.lrow{display:flex; align-items:center; gap:10px; margin:7px 0; font-size:.78rem}
+.lrow.off{display:none}
+.lrow-tag{flex:0 0 56px; font-family:var(--mono); font-size:.68rem;
+  color:var(--muted); text-align:right; line-height:1.3}
+.lrow-blocks{flex:1; display:flex; gap:4px; min-width:0}
+.blk{height:46px; border-radius:8px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; font-family:var(--mono);
+  font-size:.7rem; color:#fff; overflow:hidden; white-space:nowrap;
+  animation:blkIn .3s ease-out both}
+.blk span{font-weight:600; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.blk i{font-style:normal; opacity:.7; font-size:.62rem; line-height:1.3}
+.blk-eth{background:var(--l1)}
+.blk-ip{background:var(--l3)}
+.blk-tcp{background:var(--l4)}
+.blk-data{background:#334155}
+@keyframes blkIn{from{transform:scaleX(.7); opacity:0} to{transform:none; opacity:1}}
+.ladder-total{font-family:var(--mono); font-size:.76rem; color:var(--muted);
+  margin-top:14px; border-top:1px dashed var(--line); padding-top:12px}
+
+/* ---------- hop (逐跳) ---------- */
+.hop-nodes{display:flex; gap:6px; margin-bottom:14px}
+.hop-node{flex:1; text-align:center; padding:9px 4px; border:1px solid var(--line);
+  border-radius:9px; font-size:.74rem; color:var(--muted); transition:.2s}
+.hop-node.active{border-color:var(--accent); color:var(--ink);
+  background:var(--accent-soft)}
+.hop-pkt{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0}
+.pf{border:1px solid var(--line); border-radius:9px; padding:8px 12px;
+  font-family:var(--mono); font-size:.78rem; background:var(--bg)}
+.pf b{display:block; font-family:var(--sans); font-size:.66rem;
+  font-weight:500; color:var(--muted); letter-spacing:.03em; margin-bottom:2px}
+.pf.ip{border-left:3px solid var(--ok)}
+.pf.mac{border-left:3px solid var(--l3)}
+.pf.flash{animation:fl .7s ease-out}
+@keyframes fl{0%{background:color-mix(in srgb, var(--l3) 28%, var(--bg))} 100%{background:var(--bg)}}
+.hop-note{font-size:.84rem; color:var(--muted); min-height:1.6em; margin:10px 0 0}
+
+/* ---------- tcp handshake ---------- */
+.hs-head{display:flex; justify-content:space-between; font-family:var(--mono);
+  font-size:.74rem; color:var(--muted); border-bottom:1px solid var(--line);
+  padding-bottom:10px; margin-bottom:12px}
+.hs-msg{max-width:76%; padding:9px 14px; border-radius:10px; margin:9px 0;
+  font-family:var(--mono); font-size:.8rem; opacity:0; transform:translateY(5px);
+  transition:opacity .3s, transform .3s; background:var(--bg);
+  border:1px solid var(--line)}
+.hs-msg.show{opacity:1; transform:none}
+.hs-msg.r{margin-left:auto; border-right:3px solid var(--l4)}
+.hs-msg.l{margin-right:auto; border-left:3px solid var(--l4)}
+.hs-msg.ok{margin:12px auto; text-align:center; border-color:var(--ok);
+  color:var(--ok); background:color-mix(in srgb, var(--ok) 10%, var(--bg))}
+
+/* ---------- fragment calculator ---------- */
+.frag-ctl{display:flex; gap:16px; flex-wrap:wrap; align-items:center;
+  font-size:.84rem; margin-bottom:14px}
+.frag-ctl label{display:flex; align-items:center; gap:8px; color:var(--muted)}
+.frag-ctl input{font:inherit; font-family:var(--mono); font-size:.84rem;
+  width:78px; padding:5px 8px; border:1px solid var(--line); border-radius:7px;
+  background:var(--bg); color:var(--ink)}
+.frag-out table{margin:6px 0 0; font-size:.8rem; font-family:var(--mono)}
+.frag-out th{font-family:var(--sans)}
+
+/* ---------- cwnd chart ---------- */
+.chart{border:1px solid var(--line); border-radius:var(--radius);
+  background:var(--panel); padding:16px; margin:26px 0}
+.chart svg{width:100%; height:auto; display:block}
+.chart-legend{display:flex; gap:18px; flex-wrap:wrap; font-size:.78rem;
+  color:var(--muted); margin-top:10px}
+.chart-legend b{font-weight:600; color:var(--ink)}
+
+/* ---------- layer blocks ---------- */
+.layer{margin:54px 0 0}
+.layer-tag{display:inline-flex; align-items:center; gap:7px;
+  font-family:var(--mono); font-size:.72rem; padding:4px 11px;
+  border-radius:999px; background:color-mix(in srgb, var(--c) 12%, transparent);
+  color:var(--c); border:1px solid color-mix(in srgb, var(--c) 28%, transparent);
+  margin-bottom:10px}
+.l1{--c:var(--l1)} .l2{--c:var(--l2)} .l3{--c:var(--l3)} .l4{--c:var(--l4)}
+.l5{--c:var(--l5)} .l6{--c:var(--l6)} .l7{--c:var(--l7)} .lox{--c:var(--ox)}
+.l1 .layer-tag,.l2 .layer-tag,.l3 .layer-tag,.l4 .layer-tag,
+.l5 .layer-tag,.l6 .layer-tag,.l7 .layer-tag,.lox .layer-tag{color:var(--c)}
+
+/* ---------- quiz ---------- */
+details.q{border:1px solid var(--line); border-radius:10px; padding:0;
+  margin:10px 0; background:var(--panel); overflow:hidden}
+details.q summary{cursor:pointer; padding:13px 17px; font-weight:600;
+  font-size:.94rem; list-style:none; display:flex; gap:12px; align-items:baseline}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::before{content:"?"; font-family:var(--mono); color:var(--accent);
+  font-size:.86rem; flex:0 0 auto}
+details.q[open] summary{background:var(--accent-soft)}
+details.q p{padding:0 17px 15px; margin:0; font-size:.92rem; color:var(--muted)}
+details.q p strong{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{padding:60px 0 90px; color:var(--muted); font-size:.86rem}
+
+@media (max-width:560px){
+  .lrow-tag{flex-basis:42px; font-size:.6rem}
+  .blk{height:38px; font-size:.6rem}
+  .blk i{display:none}
+  .hop-pkt{grid-template-columns:1fr}
+  .hop-node{font-size:.64rem}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">netlab · 知识篇</p>
+    <h1>你按下回车的<br>那 0.1 秒</h1>
+    <p class="lede">
+      互联网的全部复杂性，都压在这 0.1 秒里。<br>
+      下面用一条线把它讲完：一个包，从你的电脑出发，到另一台机器，再回来。
+    </p>
+    <div class="facts">
+      <span>① 不知道路怎么走</span>
+      <span>② 会丢、会乱、会重复</span>
+      <span>③ 路会堵</span>
+      <span>④ 不只你一个人</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="inner">
+    <a href="#story">一个包的一生</a>
+    <a href="#why">为什么要分层</a>
+    <a href="#layers">逐层讲</a>
+    <a href="#deep">五个为什么</a>
+    <a href="#quiz">自测</a>
+    <a href="#next">下一步</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============================================================ 01 -->
+<section id="story">
+  <div class="wrap">
+    <p class="chap">01 / 一个包的一生</p>
+    <h2>从回车到页面出现</h2>
+
+    <p>你在浏览器里输入 <code>example.com</code>，按下回车。</p>
+    <p>0.1 秒后页面出来了。在这 0.1 秒里，你的电脑做了三十几件事：
+    发了十几个包，经过了十来台路由器，其中有包丢了，但它们被补发了——而你什么都没感觉到。</p>
+
+    <p>把这些事按顺序摊开，就是五步：</p>
+    <ol>
+      <li><b>把名字翻译成地址</b> —— DNS 问：<code>example.com</code> 是哪台机器？</li>
+      <li><b>和对方打招呼</b> —— TCP 三次握手：我们在吗？我能发吗？</li>
+      <li><b>把请求装进信封</b> —— 依次套上 TCP 头、IP 头、以太网头</li>
+      <li><b>发出去，经过很多台路由器</b> —— 每一跳换一次 MAC，IP 从头到尾不变</li>
+      <li><b>对方回包</b> —— 一层层拆开，交到浏览器手里</li>
+    </ol>
+
+    <h3>第 3 步最值得看：四次装箱</h3>
+
+    <div class="widget" id="ladder">
+      <div class="widget-head">
+        <span class="widget-title">同一个 18 字节的请求，被套了四层头</span>
+        <div class="widget-ctl">
+          <button class="btn" id="ladder-next">加一层 ↓</button>
+          <button class="btn ghost" id="ladder-reset">重置</button>
+        </div>
+      </div>
+
+      <div class="lrow" data-row="0">
+        <div class="lrow-tag">L6<br>应用</div>
+        <div class="lrow-blocks">
+          <div class="blk blk-data" style="flex:18 1 0"><span>GET / HTTP/1.1</span><i>18 B</i></div>
+        </div>
+      </div>
+
+      <div class="lrow off" data-row="1">
+        <div class="lrow-tag">L4<br>传输</div>
+        <div class="lrow-blocks">
+          <div class="blk blk-tcp" style="flex:20 1 0"><span>TCP 头</span><i>20 B</i></div>
+          <div class="blk blk-data" style="flex:18 1 0"><span>GET / HTTP/1.1</span><i>18 B</i></div>
+        </div>
+      </div>
+
+      <div class="lrow off" data-row="2">
+        <div class="lrow-tag">L3<br>网络</div>
+        <div class="lrow-blocks">
+          <div class="blk blk-ip" style="flex:20 1 0"><span>IP 头</span><i>20 B</i></div>
+          <div class="blk blk-tcp" style="flex:20 1 0"><span>TCP 头</span><i>20 B</i></div>
+          <div class="blk blk-data" style="flex:18 1 0"><span>GET / HTTP/1.1</span><i>18 B</i></div>
+        </div>
+      </div>
+
+      <div class="lrow off" data-row="3">
+        <div class="lrow-tag">L1-2<br>链路</div>
+        <div class="lrow-blocks">
+          <div class="blk blk-eth" style="flex:14 1 0"><span>以太头</span><i>14 B</i></div>
+          <div class="blk blk-ip" style="flex:20 1 0"><span>IP 头</span><i>20 B</i></div>
+          <div class="blk blk-tcp" style="flex:20 1 0"><span>TCP 头</span><i>20 B</i></div>
+          <div class="blk blk-data" style="flex:18 1 0"><span>GET / HTTP/1.1</span><i>18 B</i></div>
+        </div>
+      </div>
+
+      <div class="ladder-total" id="ladder-total">当前：18 字节</div>
+    </div>
+
+    <p>每一层只做一件事：<b>在自己的头里写上"我这一层需要的信息"</b>。</p>
+
+    <table>
+      <tr><th>头</th><th>写着什么</th><th>谁需要它</th></tr>
+      <tr><td>以太网头</td><td>下一步交给谁（MAC 地址）</td><td>网卡、交换机</td></tr>
+      <tr><td>IP 头</td><td>最终交给谁（IP 地址）</td><td>路由器</td></tr>
+      <tr><td>TCP 头</td><td>交给哪个程序（端口）、这是第几个字节（序号）</td><td>两端的内核</td></tr>
+    </table>
+
+    <div class="note">
+      <p><b>对等层通信：</b>发送方和接收方的同一层，只跟对方的同一层说话。
+      路由器拆到 IP 头就够了——它不关心里面是 TCP 还是 UDP，更不关心内容。
+      网卡只看以太网头。这个"我不管上面"的规矩，是网络能一直加新协议的原因。</p>
+    </div>
+
+    <h3>第 4 步：一跳一跳地走</h3>
+    <p>把镜头拉近，看一个包穿过几台路由器时，<b>哪个字段在变、哪个字段不变</b>。</p>
+
+    <div class="widget" id="hop">
+      <div class="widget-head">
+        <span class="widget-title" id="hop-title">第 1 跳 · 你的电脑发出</span>
+        <div class="widget-ctl">
+          <button class="btn" id="hop-next">下一跳 →</button>
+          <button class="btn ghost" id="hop-reset">重来</button>
+        </div>
+      </div>
+
+      <div class="hop-nodes">
+        <div class="hop-node active" data-n="0">你的电脑<br>192.168.1.10</div>
+        <div class="hop-node" data-n="1">家里路由器<br>192.168.1.1</div>
+        <div class="hop-node" data-n="2">运营商路由</div>
+        <div class="hop-node" data-n="3">服务器<br>93.184.216.34</div>
+      </div>
+
+      <div class="hop-pkt">
+        <div class="pf ip" id="pf-sip"><b>源 IP</b><span id="h-sip">192.168.1.10</span></div>
+        <div class="pf ip" id="pf-dip"><b>目的 IP</b><span id="h-dip">93.184.216.34</span></div>
+        <div class="pf mac" id="pf-smac"><b>源 MAC</b><span id="h-smac">aa:aa:aa:aa:aa:aa</span></div>
+        <div class="pf mac" id="pf-dmac"><b>目的 MAC</b><span id="h-dmac">11:11:11:11:11:11</span></div>
+      </div>
+
+      <p class="hop-note" id="hop-note">
+        目的 MAC 填的是<b>家里路由器</b>的 LAN 口——我不知道服务器的 MAC，也不需要知道。
+      </p>
+    </div>
+
+    <div class="aha">
+      <p><b>这是整个网络最重要的一条规律：</b></p>
+      <p>IP 地址从头到尾不变 —— 这是<b>端到端</b>，回答"最终给谁"。<br>
+      MAC 地址每一跳都换 —— 这是<b>逐跳</b>，回答"下一步先交给谁"。</p>
+      <p style="margin-top:10px;font-size:.86rem;color:var(--muted)">
+        上面这个例子假设路由器不做 NAT。家里的路由器默认会做 NAT——它还会把
+        源 IP 换成公网 IP。NAT 在 <a href="#l7">L7 系统层</a> 讲。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 02 -->
+<section id="why">
+  <div class="wrap">
+    <p class="chap">02 / 为什么要分层</p>
+    <h2>四个事实，恰好对应四层</h2>
+
+    <p>网络的全部复杂性，都能归到四个躲不掉的事实上。每个事实，都有一个机制去对付它。</p>
+
+    <table>
+      <tr><th>躲不掉的事实</th><th>谁来对付</th><th>核心机制</th></tr>
+      <tr><td>① 我不知道怎么走到对面</td><td>L2 邻居 + L3 网络</td><td>IP 地址、路由表、ARP</td></tr>
+      <tr><td>② 路上会丢、会乱、会重复</td><td>L4 传输</td><td>序号 + 确认 + 重传</td></tr>
+      <tr><td>③ 路会堵</td><td>L5 拥塞</td><td>拥塞窗口（AIMD）</td></tr>
+      <tr><td>④ 不只你一个人</td><td>L4 端口 + L1 共享</td><td>四元组、多路复用</td></tr>
+    </table>
+
+    <p>把这张表记住，你就记住了整个网络的骨架。剩下的都是细节。</p>
+
+    <h3>分层的本质：每层只解决一个问题</h3>
+
+    <p>更准确地说：<b>每层都往上撒一个谎，然后让下一层去圆。</b></p>
+
+    <table>
+      <tr><th>层</th><th>它对上承诺</th><th>它对下假设</th><th>它不管</th></tr>
+      <tr><td>应用 L6</td><td>—</td><td>字节流可靠送达</td><td>怎么送</td></tr>
+      <tr><td>传输 L4</td><td>可靠、有序、端到端</td><td>我能把包送某个 IP</td><td>怎么路由</td></tr>
+      <tr><td>网络 L3</td><td>尽力送达</td><td>我能把帧送到邻居</td><td>丢不丢</td></tr>
+      <tr><td>链路 L1</td><td>把一帧送到邻居</td><td>介质能传比特</td><td>是第几跳</td></tr>
+    </table>
+
+    <p>读法：</p>
+    <ul>
+      <li><b>链路层说</b>：我能把一帧送到<b>隔壁那台机器</b>。再远？不行。</li>
+      <li><b>网络层说</b>：隔壁你来，<b>跨网的走法我来算</b>。但我不能保证送到。</li>
+      <li><b>传输层说</b>：你不保证，<b>我保证</b>。丢了就重发，乱了就排序。</li>
+      <li><b>应用层说</b>：好，那我只管内容。</li>
+    </ul>
+
+    <div class="note">
+      <p><b>端到端原则（End-to-End Argument）</b>——网络核心只管转发，不管状态。
+      所有可靠性都放在两端做。</p>
+      <p style="margin-top:8px">为什么？因为<b>简单才能快</b>。
+      一个无状态的路由器每秒能转发几亿个包；
+      一个"记住每条连接"的防火墙做不到。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 03 -->
+<section id="layers">
+  <div class="wrap">
+    <p class="chap">03 / 逐层讲</p>
+    <h2>八层，一层一句话</h2>
+    <p>下面是主线八层（<code>L1</code> 到 <code>L7</code> + <code>OX</code>）。
+    每层只给三样东西：<b>它解决什么</b>、<b>一个数字</b>、<b>一个坑</b>。</p>
+
+    <!-- L1 -->
+    <div class="layer l1" id="l1">
+      <span class="layer-tag">L1 · 帧层</span>
+      <h3>怎么把比特切出来一个"包"</h3>
+
+      <p>在线上只有连续的电平。第一个问题是：<b>从哪里到哪里，算一个包？</b></p>
+      <p>以太网的做法是：先发 7 个 <code>0xAA</code> 让接收方对齐时钟（前导码），
+      再发一个 <code>0xAB</code>（SFD，帧开始符）——"接下来是一个帧"。
+      帧的末尾有 4 字节 FCS（CRC-32），用来检错。</p>
+      <p>第二个问题是：<b>给谁？</b> 每块网卡有一个 48 位的 MAC 地址。
+      帧头里写着目的 MAC，不是自己就丢弃。</p>
+      <p>早期以太网是一根总线大家共用——所以还需要 CSMA/CD：
+      <b>先听后说，说着也听；听到冲突就停，等一个随机时间再重试。</b></p>
+
+      <pre style="background:var(--code-bg,#1c1917);color:#e7e5e4;padding:14px 16px;border-radius:10px;overflow-x:auto;font-family:var(--mono);font-size:.76rem;line-height:1.6"><code>[前导码 8B][目的 MAC 6B][源 MAC 6B][类型 2B][数据 46–1500 B][FCS 4B]
+  ↑ 不是帧的一部分
+  7×0xAA + SFD(0xAB)  |  ff:ff:ff:ff:ff:ff = 广播   |  0x0800 = IPv4  0x0806 = ARP</code></pre>
+
+      <div class="note">
+        <p><b>为什么最小帧是 64 字节？</b></p>
+        <p>10 Mbps 以太网最远 2500 米，电信号来回一趟 51.2 µs。
+        这段时间里发送方能发出 512 位 = 64 字节。
+        如果帧比这还短，它会<b>在碰撞信号回来之前就发完</b>——发送方以为成功了，其实撞了。</p>
+        <p style="margin-top:8px;font-size:.88rem;color:var(--muted)">
+        所以：最小帧长 = "保证发完之前一定能听到碰撞"的底线。
+        这个数字来自<b>电缆长度和铜里的光速</b>，不是协议约定。</p>
+      </div>
+
+      <p><b>关键数字：</b>MAC 6 字节（48 位） · 最小帧 60 字节净长（+4 FCS = 64）· MTU 1500 → 最大帧 1518 字节。</p>
+      <p><b>坑：</b>MAC 只在同一个<b>广播域</b>里有效。跨网段就得靠 IP。</p>
+    </div>
+
+    <!-- L2 -->
+    <div class="layer l2" id="l2">
+      <span class="layer-tag">L2 · 邻居层</span>
+      <h3>IP 到 MAC 的翻译器</h3>
+
+      <p>内核知道目的 IP 是 93.184.216.34，也知道要先发给网关 192.168.1.1。
+      但它不知道<b>网关的 MAC 是多少</b>——网卡不认 IP，只认 MAC。</p>
+
+      <p><b>ARP 就干这一件事：</b></p>
+      <ol>
+        <li>广播：<code>谁是 192.168.1.1？请回答 aa:aa:aa。</code>（目的地址 ff:ff:ff:ff:ff:ff）</li>
+        <li>网关单播回来：<code>我是 192.168.1.1，我的 MAC 是 11:11:11。</code></li>
+        <li>缓存 30 秒左右，下次直接查表。</li>
+      </ol>
+
+      <div class="warn">
+        <p><b>ARP 没有任何认证。</b>谁先回答谁就是。
+        任何人朝你喊一句"我是网关"，你就把包发给他——这就是 ARP 欺骗。</p>
+        <p style="margin-top:8px">这也是为什么<b>局域网天生不安全</b>：
+        同一根线上的人能看到你的全部 ARP 对话。</p>
+      </div>
+
+      <p><b>关键数字：</b>ARP 报文 28 字节 · 广播 MAC <code>ff:ff:ff:ff:ff:ff</code> ·
+      典型的 ARP 缓存老化 30 秒量级。</p>
+    </div>
+
+    <!-- L3 -->
+    <div class="layer l3" id="l3">
+      <span class="layer-tag">L3 · 包层</span>
+      <h3>把"送到哪"和"下一步交给谁"分开</h3>
+
+      <p>IP 做的事情出奇地少：</p>
+      <ul>
+        <li><b>每个包独立</b>（无连接）—— 路由器不记得你刚才发过什么</li>
+        <li><b>尽力而为</b> —— 不保证到、不保证顺序、不保证不重复</li>
+        <li><b>每过一台路由器 TTL − 1</b>，到 0 就丢弃，并回一个 ICMP</li>
+      </ul>
+
+      <table>
+        <tr><th>字段</th><th>大小</th><th>作用</th></tr>
+        <tr><td>版本</td><td>4 bit</td><td>4 或 6</td></tr>
+        <tr><td>IHL</td><td>4 bit</td><td>头长，单位 4 字节（最小 5 → 20 B）</td></tr>
+        <tr><td>总长度</td><td>16 bit</td><td>头 + 数据，最大 65535</td></tr>
+        <tr><td>TTL</td><td>8 bit</td><td>每跳 −1，归零丢弃 —— <b>防环路</b></td></tr>
+        <tr><td>协议</td><td>8 bit</td><td>6=TCP · 17=UDP · 1=ICMP</td></tr>
+        <tr><td>首部校验和</td><td>16 bit</td><td>只校验头部（因为每跳 TTL 都变）</td></tr>
+        <tr><td>源 / 目的 IP</td><td>各 32 bit</td><td>端到端不变</td></tr>
+      </table>
+
+      <p><b>TTL 是防环路的最低成本方案。</b>如果路由表配错了，包会在两台路由器之间打转。
+      有了 TTL，最多 255 跳之后它就会死掉——代价只是 1 个字节。</p>
+
+      <h4>试一下：把 4000 字节塞进 MTU 1500</h4>
+      <div class="widget" id="frag">
+        <div class="frag-ctl">
+          <label>数据 <input id="frag-size" type="number" value="4000" min="1" max="60000"> 字节</label>
+          <label>MTU <input id="frag-mtu" type="number" value="1500" min="68" max="9000"> 字节</label>
+        </div>
+        <div class="frag-out" id="frag-out"></div>
+      </div>
+
+      <p><b>片偏移以 8 字节为单位</b>——这就是为什么分片的净数据长度必须是 8 的倍数（最后一片除外）。
+      每片都有自己的 IP 头，目的主机按片偏移重组。</p>
+
+      <div class="note">
+        <p><b>最长前缀匹配：</b>路由表里同时有 <code>192.168.0.0/16</code> 和
+        <code>192.168.1.0/24</code>，来一个 <code>192.168.1.5</code>，
+        选<b>掩码更长</b>那条。</p>
+        <p style="margin-top:8px">路由器不是"记住所有地址"，而是"记住地址块"。
+        这就是为什么 IPv4 只有 32 位，却撑了几十年——全球路由表约 100 万条，
+        靠的就是 CIDR 聚合。</p>
+      </div>
+
+      <p><b>关键数字：</b>IPv4 头 20 字节 · TTL 8 位 · 片偏移单位 8 字节 · MTU 1500。</p>
+    </div>
+
+    <!-- L4 -->
+    <div class="layer l4" id="l4">
+      <span class="layer-tag">L4 · 传输层</span>
+      <h3>把"尽力而为"变成"说到做到"</h3>
+
+      <p>IP 说：我尽力。丢了就丢了。</p>
+      <p>TCP 说：<b>不行，我要保证。</b>怎么保证？五件事：</p>
+      <ul>
+        <li><b>给每个字节编号</b>（序号）</li>
+        <li><b>收到就回执</b>（ACK：下一个我要听的是第 1001 号）</li>
+        <li><b>超时没回执就重发</b>（重传；退避时间指数增长）</li>
+        <li><b>告诉对方我还能收多少</b>（窗口）</li>
+        <li><b>用四元组区分连接</b>：源IP:源端口 + 目的IP:目的端口</li>
+      </ul>
+
+      <div class="note">
+        <p><b>端口是干什么的？</b>IP 只能定位到"这台机器"。
+        一台机器上跑着浏览器、微信、音乐软件——<b>端口（16 位，0–65535）</b>
+        才能定位到"这台机器上的哪个程序"。</p>
+      </div>
+
+      <h4>三次握手</h4>
+
+      <div class="widget" id="hs">
+        <div class="widget-head">
+          <span class="widget-title">客户端 10.0.0.1:54321 ⟷ 服务器 93.184.216.34:80</span>
+          <div class="widget-ctl">
+            <button class="btn" id="hs-next">下一步</button>
+            <button class="btn ghost" id="hs-reset">重置</button>
+          </div>
+        </div>
+        <div class="hs-head"><span>客户端</span><span>服务器</span></div>
+        <div class="hs-msg r">SYN &nbsp;seq=1000 &nbsp;→</div>
+        <div class="hs-msg l">← &nbsp;SYN+ACK &nbsp;seq=5000 ack=1001</div>
+        <div class="hs-msg r">ACK &nbsp;ack=5001 &nbsp;→</div>
+        <div class="hs-msg ok">连接建立 ✓</div>
+      </div>
+
+      <div class="aha">
+        <p><b>为什么三次，不是两次？</b></p>
+        <p>两次握手的话，服务器收到 SYN 就认为连接建立了。
+        但那个 SYN 可能是<b>上一次连接在网络里滞留的旧包</b>——网络里某台设备挂了几秒又重启，
+        旧包还在路上飘。服务器会白建一个根本没人用的连接。</p>
+        <p style="margin-top:8px">第三次 ACK 让双方都确认两件事：
+        <b>这个连接是新的</b>，而且<b>我看到你的序号了</b>。</p>
+      </div>
+
+      <div class="warn">
+        <p><b>TIME_WAIT 为什么等 2MSL？</b>
+        主动关闭的那一方进入 TIME_WAIT（Linux 上 60 秒）。两个原因：</p>
+        <p style="margin-top:8px">① 让这条连接在网络里残留的包<b>全部过期</b>，
+        这样复用同一个四元组时不会收到旧数据。<br>
+        ② 如果最后一个 ACK 丢了，对方会重传 FIN——<b>我还得能接住它</b>。</p>
+      </div>
+
+      <p><b>关键数字：</b>TCP 头 20 字节 · 序号 32 位 · 端口 16 位 · 状态 11 个 ·
+      TIME_WAIT 60 秒（Linux）· 快速重传 = 3 个重复 ACK。</p>
+    </div>
+
+    <!-- L5 -->
+    <div class="layer l5" id="l5">
+      <span class="layer-tag">L5 · 拥塞层</span>
+      <h3>"我能发多少"不能只听自己的</h3>
+
+      <p>如果 TCP 只做重传、不做节奏控制，会发生什么？</p>
+      <p>1986 年真的发生了：LBL 到 UC Berkeley 只隔 400 米，吞吐从 32 kbps 掉到 40 bps，
+      <b>降了 1000 倍</b>。原因：每个人都在重传旧包，新包根本挤不进去——<b>拥塞坍塌</b>。</p>
+
+      <p>解法（Van Jacobson，1988）是三招：</p>
+      <ul>
+        <li><b>慢启动</b>：cwnd 从 1 开始，每收到一个 ACK 就 +1 → 每个 RTT 翻倍（1, 2, 4, 8…）</li>
+        <li><b>拥塞避免</b>：越过阈值后每 RTT 只 +1（线性）</li>
+        <li><b>丢包就减半</b>（AIMD：加性增，乘性减）</li>
+      </ul>
+
+      <div class="chart">
+        <svg id="cwnd-svg" viewBox="0 0 680 260" role="img"
+             aria-label="拥塞窗口随时间的锯齿曲线"></svg>
+        <div class="chart-legend">
+          <span><b>横轴</b> 时间（RTT）</span>
+          <span><b>纵轴</b> cwnd（能发多少个包）</span>
+          <span><b>红点</b> 丢包 → 减半</span>
+        </div>
+      </div>
+
+      <p>cwnd 的大小就是"我一次能发多少"。丢一次包砍一半，然后重新爬——<b>这就是锯齿。</b></p>
+
+      <table>
+        <tr><th>算法</th><th>怎么看"堵"</th><th>怎么退</th></tr>
+        <tr><td><b>Reno</b></td><td>丢包了</td><td>窗口减半</td></tr>
+        <tr><td><b>CUBIC</b></td><td>丢包了</td><td>按时间的立方函数恢复，不依赖 RTT</td></tr>
+        <tr><td><b>BBR</b></td><td>测带宽 × 时延</td><td>不从头来，把管道填到刚好满</td></tr>
+      </table>
+
+      <div class="warn">
+        <p><b>丢包 ≠ 拥塞。</b>无线网络丢包是因为信号差，跟堵没关系。
+        TCP 把丢包当拥塞信号，于是在 Wi-Fi 上莫名其妙地降速。</p>
+        <p style="margin-top:8px">BBR 干脆不看丢包：它测<b>瓶颈带宽</b>和<b>最小往返时延</b>，
+        把 cwnd 停在 <code>BtlBw × RTprop</code>——刚好填满管道，不排队。</p>
+      </div>
+
+      <p><b>bufferbloat：</b>路由器的缓冲区越大，包排队越久但又不丢包。
+      这叫"什么都没坏，就是慢"。唯一能看出来的是 RTT 在涨。</p>
+
+      <p><b>关键数字：</b>慢启动每 RTT 翻倍 · 丢包减半 · 快速重传 3 个重复 ACK ·
+      BBR = BtlBw × RTprop。</p>
+    </div>
+
+    <!-- L6 -->
+    <div class="layer l6" id="l6">
+      <span class="layer-tag">L6 · 应用层</span>
+      <h3>这些字节是什么意思</h3>
+
+      <p>到这里，你已经能把一个字节准确送到另一台机器的某个程序了。
+      剩下的问题只有一个：<b>这些字节是什么意思？</b></p>
+
+      <h4>DNS：名字 → 地址</h4>
+      <p>你打的是 <code>example.com</code>，不是 <code>93.184.216.34</code>。</p>
+      <ul>
+        <li>从<b>根服务器</b>开始，一级一级问下去：根 → 顶级域 → 权威服务器</li>
+        <li>根服务器有 13 组名字，靠任播在全球铺了几百个副本</li>
+        <li>答案带 <b>TTL</b>，浏览器/系统按 TTL 缓存</li>
+      </ul>
+
+      <h4>HTTP/1.1：一次请求长什么样</h4>
+      <p>请求行 + 头 + 空行 + 体。三个关键机制：</p>
+      <ul>
+        <li><b>keep-alive</b>：一个 TCP 连接上发多个请求，不用每次握手</li>
+        <li><b>chunked</b>：不知道响应有多长时，一块一块发</li>
+        <li><b>为什么还是慢</b>：队头阻塞——同一个连接上，一个响应没回来，后面的都得等</li>
+      </ul>
+
+      <h4>TLS（不在实验清单里，但绕不过去）</h4>
+      <p>TLS 1.3 握手只要 <b>1 个 RTT</b>。它保证三件事：<b>保密</b>（别人看不懂）、
+      <b>完整</b>（没人能改）、<b>认证</b>（对面确实是它）。</p>
+
+      <h4>另外几个</h4>
+      <ul>
+        <li><b>BitTorrent</b>：bencode 编码 · DHT（Kademlia 的 XOR 距离）· SHA1 分片校验</li>
+        <li><b>WireGuard</b>：Noise IK 握手 · ChaCha20-Poly1305</li>
+        <li><b>SSH</b>：curve25519 密钥交换 · 通道复用 · PTY</li>
+      </ul>
+
+      <p><b>关键数字：</b>DNS 端口 53（UDP 为主）· HTTP 80 / HTTPS 443 ·
+      TLS 1.3 握手 1 RTT · 根服务器 13 组。</p>
+    </div>
+
+    <!-- L7 -->
+    <div class="layer l7" id="l7">
+      <span class="layer-tag">L7 · 系统层</span>
+      <h3>不只一台机器的事</h3>
+
+      <h4>NAT：一个公网 IP 怎么给全家上网</h4>
+      <p>家里路由器只有一个公网地址，手机、电脑、电视都在用它。</p>
+      <ul>
+        <li>路由器维护一张表：<code>(内网 IP, 端口) ↔ (公网 IP, 端口)</code></li>
+        <li>出去的包改源地址；回来的包按端口还原</li>
+        <li><b>副作用</b>：外面的机器<b>不可能主动连你</b>——它不知道该往哪个端口发</li>
+      </ul>
+
+      <h4>打洞 / Overlay：两台都在 NAT 后面怎么直连</h4>
+      <ol>
+        <li>各自先向一台公网服务器（STUN）问："我的公网地址和端口是多少？"</li>
+        <li>两边<b>同时</b>往对方的公网地址发包 → NAT 以为是应答，就放行</li>
+        <li>打不通 → 回退到中继（TURN，所有流量绕一脚）</li>
+      </ol>
+      <p>这就是 Tailscale / ZeroTier 这类工具的原理。</p>
+
+      <h4>Raft：很多台机器怎么达成一致</h4>
+      <p>任期（term）+ 日志（log）+ <b>多数派</b>。</p>
+      <p><b>为什么不会脑裂？</b>因为一个任期内只有一个 leader 能拿到多数票——
+      多数派只有一个，这是数学，不是概率。</p>
+
+      <p><b>关键数字：</b>NAT 表项通常 30 秒–120 秒老化，所以 UDP 保活间隔要更短 ·
+      Raft 选举超时 150–300ms（随机）· 多数派 = ⌊N/2⌋ + 1。</p>
+    </div>
+
+    <!-- OX -->
+    <div class="layer lox" id="ox">
+      <span class="layer-tag">OX · 可观测性</span>
+      <h3>网络里没有波形图</h3>
+
+      <p>CPU 有波形图。网络没有。</p>
+      <p>网络里你能看到的只有两样东西：<b>包</b>，和<b>计数器</b>。</p>
+      <p>所以网络工程师的核心技能只有一个：<b>把 pcap 读成一幅画。</b></p>
+
+      <p>一个 TCP 连接的 11 个状态，在一个 pcap 里就是五个包。你能一眼看出来：
+      重传在哪、乱序在哪、零窗口在哪——<b>这才是"懂 TCP"</b>。</p>
+
+      <pre style="background:#1c1917;color:#e7e5e4;padding:14px 16px;border-radius:10px;overflow-x:auto;font-family:var(--mono);font-size:.76rem;line-height:1.6"><code>python3 tool/pcapviz.py timeline .run/wire.pcap   # 时序
+python3 tool/pcapviz.py mermaid  .run/wire.pcap   # Mermaid 图
+python3 tool/pcapviz.py flows    .run/wire.pcap   # 流统计</code></pre>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ 04 -->
+<section id="deep">
+  <div class="wrap">
+    <p class="chap">04 / 五个为什么</p>
+    <h2>真正要懂的那几件事</h2>
+    <p>上面讲的是"是什么"。这五条讲"为什么"，是面试、排障、读论文时真正在用的东西。</p>
+
+    <h3>① 为什么 IP 地址不能直接用 MAC 地址代替？</h3>
+    <p>因为 <b>MAC 是身份证号，IP 是门牌号</b>。</p>
+    <ul>
+      <li>MAC 是出厂烧录的，<b>没有任何位置信息</b>——它只说明"你是谁"，不说明"你在哪"</li>
+      <li>路由的本质是<b>按位置聚合</b>：路由器只需要知道"<code>192.168.0.0/16</code> 都往东边发"，
+          不需要记住每一台机器</li>
+      <li>全世界 MAC 有 2<sup>48</sup> ≈ 2.8 × 10<sup>14</sup> 个。路由表放不下</li>
+      <li>反过来：IP 只有 32 位，靠 CIDR 聚合后全球路由表约 100 万条——放得下</li>
+    </ul>
+    <p>还有一个更实在的理由：<b>换网卡就换 MAC，换网络要换 IP。</b>
+    你从家搬到公司，门牌号变了，身份证号没变。</p>
+
+    <h3>② 为什么校验和只能检错、不能纠错？</h3>
+    <p>校验和是把整段数据压缩成一个 16 位整数。<b>它是个单向的压缩</b>。</p>
+    <p>收到之后用同样的算法再算一遍，对比——<b>知道对不对</b>。
+    但"不对"这个信息里，没有包含"错在哪"。</p>
+    <div class="note">
+      <p>举个最傻的例子：本来 <code>1+2+3+4 = 10</code>，收到 <code>1+2+3+5 = 11</code>。
+      你知道错了，但你不知道是哪个数错了。</p>
+    </div>
+    <p>要能纠错，就得加<b>冗余</b>：汉明码、FEC（前向纠错）。
+    1 位纠错要加 ⌈log₂n⌉+1 位冗余——代价是带宽。</p>
+    <p><b>网络的选择是：检错 + 重传。</b>因为丢包率不高，重传一次的成本远低于每条都多带冗余。</p>
+    <p>顺带：以太网用 CRC-32（能 100% 检出 32 位以内的突发错误），
+    IP/TCP 用 16 位反码求和（软件算得便宜，还能增量更新）。</p>
+
+    <h3>③ 为什么 ACK 说的是"下一个期望的序号"？</h3>
+    <p>因为这样一来，<b>一个数同时表达了两件事</b>：</p>
+    <ul>
+      <li>收到了什么：<b>≤ ack−1 的全部字节</b></li>
+      <li>下一个该发什么：<b>ack</b></li>
+    </ul>
+    <p>省掉一个字段。代价是有一个反直觉的细节：
+    <b>SYN 和 FIN 各占一个序号</b>——所以 SYN 的 seq=1000 之后，对方 ACK 的是 1001。
+    这是新手写 TCP 时第一个踩的坑。</p>
+
+    <h3>④ 为什么 UDP 还活着？QUIC 为什么选 UDP？</h3>
+    <p>因为 TCP 的"可靠"是要付代价的：</p>
+    <ul>
+      <li><b>队头阻塞</b>：丢一个包，后面收到的都得排队等它重传完</li>
+      <li><b>重传时延不可控</b>：急着用的数据在等旧数据</li>
+    </ul>
+    <p>游戏、直播、语音不需要"全部可靠"——<b>丢一帧画面没关系，卡一下才有关系</b>。</p>
+    <p>QUIC 更进一步：它在 UDP 之上自己实现了可靠性、多路复用、0-RTT 握手、连接迁移。
+    为什么不直接改 TCP？因为在操作系统内核里改 TCP，<b>全世界要等十年才能普及</b>。</p>
+
+    <h3>⑤ 为什么"带宽"不等于"快"</h3>
+    <p>有一个量叫<b>带宽时延积（BDP）= 带宽 × RTT</b>。它说的是：
+    <b>这条管道里最多能同时装多少数据。</b></p>
+    <table>
+      <tr><th>链路</th><th>带宽</th><th>RTT</th><th>BDP（管道里能装多少）</th></tr>
+      <tr><td>同城机房</td><td>1 Gbps</td><td>1 ms</td><td>125 KB</td></tr>
+      <tr><td>跨省</td><td>1 Gbps</td><td>30 ms</td><td>3.75 MB</td></tr>
+      <tr><td>跨洋</td><td>1 Gbps</td><td>150 ms</td><td><b>18.75 MB</b></td></tr>
+    </table>
+    <p>读法：跨洋链路要跑满 1 Gbps，你的窗口必须达到 18.75 MB。
+    如果窗口只有几百 KB，你永远填不满这条管道——<b>带宽是 1G，但你用不上</b>。
+    这就是 TCP 窗口缩放（Window Scaling）存在的理由。</p>
+  </div>
+</section>
+
+<!-- ============================================================ 05 -->
+<section id="quiz">
+  <div class="wrap">
+    <p class="chap">05 / 自测</p>
+    <h2>能答出来，才算真懂</h2>
+    <p>点一下看答案。答不上来就回到对应那一层再看一遍。</p>
+
+    <details class="q">
+      <summary>为什么以太网最小帧是 64 字节？</summary>
+      <p>因为 CSMA/CD。10 Mbps 以太网最长 2500 米，电信号来回一趟 51.2 µs，
+      这段时间刚好能发 64 字节。帧再短的话，发送方会在碰撞信号回来之前就发完，
+      误以为发送成功。所以最小帧长 = 保证"发完之前一定能听到碰撞"的底线。</p>
+    </details>
+
+    <details class="q">
+      <summary>为什么 IP 用 TTL，而不是记录"访问过的路由器列表"来防环？</summary>
+      <p>每个包都要带访问列表 → 包变大、路由器每次都要查表。TTL 只要 1 个字节，
+      每跳减 1，成本几乎为零。代价是环路要等 TTL 归零才被发现，而不是立刻发现。</p>
+    </details>
+
+    <details class="q">
+      <summary>为什么 TCP 的 ACK 是"期望下一个字节的序号"？</summary>
+      <p>因为一个数同时表达"收到了什么"（≤ ack−1 都收到了）和"下一个该发什么"（ack）。
+      代价：SYN 和 FIN 各占一个序号，所以 SYN 的 seq=1000 之后，对方 ACK 的是 1001。</p>
+    </details>
+
+    <details class="q">
+      <summary>为什么 TCP 用 16 位校验和，而不是 CRC-32？</summary>
+      <p>历史和成本。16 位反码求和软件 10 行就能算，而且能增量更新（TTL 变了只改几个数）。
+      CRC-32 更强，但每跳重算不划算。以太网在硬件里做 CRC-32，所以链路层用它。</p>
+    </details>
+
+    <details class="q">
+      <summary>为什么 NAT 后面的机器不能"被主动连接"？</summary>
+      <p>NAT 表项是<b>出站流量创建的</b>。外面发来的包，NAT 查表找不到对应项就丢掉。
+      除非你在 NAT 上手工做端口映射，或者用 UPnP / NAT-PMP 自动映射。
+      "打洞"的原理是：<b>先由内向外发一个包，把洞凿开</b>。</p>
+    </details>
+
+    <details class="q">
+      <summary>为什么说"丢包不等于拥塞"？</summary>
+      <p>无线网络丢包主要来自信号衰减/干扰，跟队列堵不堵无关。
+      TCP 把丢包当拥塞、于是降速，在 Wi-Fi 上就表现为莫名其妙变慢。
+      BBR 直接测带宽和时延，不看丢包。</p>
+    </details>
+
+    <details class="q">
+      <summary>keep-alive 解决了什么？还有什么没解决？</summary>
+      <p>keep-alive 解决"每个请求都要新建 TCP 连接"的开销（三次握手 + 慢启动）。
+      没解决队头阻塞：同一个连接上，前一个响应没回完，后面的只能等。
+      HTTP/2 用多路复用解决，HTTP/3 干脆换成 QUIC。</p>
+    </details>
+
+    <details class="q">
+      <summary>为什么同一台机器上两个程序可以同时用 80 端口？</summary>
+      <p>四元组不同：源 IP、源端口、目的 IP、目的端口。监听 80 的进程接受连接后，
+      内核会 fork 一个新的 socket——本地端口仍是 80，但对端端口不同，所以是不同连接。</p>
+    </details>
+
+    <details class="q">
+      <summary>为什么 UDP 还活着？QUIC 为什么建在 UDP 上？</summary>
+      <p>TCP 的可靠性要付代价：队头阻塞、重传时延不可控。游戏、直播、DNS 不需要"全部可靠"。
+      QUIC 在 UDP 之上实现自己的可靠性——这样能绕开操作系统的 TCP 栈，
+      做到 0-RTT、连接迁移、多路复用。改内核里的 TCP 要等十年，改用户态的 QUIC 只要发个版本。</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ 06 -->
+<section id="next">
+  <div class="wrap">
+    <p class="chap">06 / 下一步</p>
+    <h2>看懂了，然后呢？</h2>
+
+    <p>这一页是<b>看懂</b>。想<b>造出来</b>，仓库在这里：</p>
+    <p><a href="https://github.com/wangztmw/netlab" style="font-size:1.1rem">
+      github.com/wangztmw/netlab</a></p>
+
+    <p>42 个主线实验，每个都有硬验收（一条命令、一个数字、一张图）。</p>
+
+    <h3>三条命令，两小时，不需要虚拟机</h3>
+    <pre style="background:#1c1917;color:#e7e5e4;padding:14px 16px;border-radius:10px;overflow-x:auto;font-family:var(--mono);font-size:.76rem;line-height:1.7"><code>git clone https://github.com/wangztmw/netlab && cd netlab
+make doctor                              # 环境自检
+make check LAB=l3-01-ipv4-checksum      # 手算 IPv4 头 + 校验和，13 项验收</code></pre>
+
+    <p>跑通了，你就有了第一个确定感：<b>你手算的 20 个字节，和 Linux 内核算出来的是同一个数字。</b></p>
+
+    <div class="aha">
+      <p><b>最后记住这五句话：</b></p>
+      <p style="margin-top:8px">
+      1. IP 是"尽力而为"，TCP 是"说到做到"。<br>
+      2. MAC 每一跳都换，IP 从头到尾不变。<br>
+      3. 每一层 = 一个失效模式。<br>
+      4. 检错 + 重传，比纠错便宜。<br>
+      5. 网络里唯一能看的东西是包。</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ============================================================ 封装阶梯 */
+(function () {
+  const rows = [...document.querySelectorAll('#ladder .lrow')];
+  const total = document.getElementById('ladder-total');
+  const nextBtn = document.getElementById('ladder-next');
+  const resetBtn = document.getElementById('ladder-reset');
+  const sizes = [18, 38, 58, 72];
+  const names = ['应用数据', '+ TCP 头', '+ IP 头', '+ 以太网头'];
+  let step = 0;
+
+  function render() {
+    rows.forEach((r, i) => r.classList.toggle('off', i > step));
+    nextBtn.disabled = step >= rows.length - 1;
+    total.textContent = `当前：${sizes[step]} 字节  ·  ${names[step]}`;
+  }
+  nextBtn.addEventListener('click', () => { if (step < rows.length - 1) { step++; render(); } });
+  resetBtn.addEventListener('click', () => { step = 0; render(); });
+  render();
+})();
+
+/* ============================================================ 逐跳 */
+(function () {
+  const states = [
+    {
+      title: '第 1 跳 · 你的电脑发出',
+      srcIp: '192.168.1.10', dstIp: '93.184.216.34',
+      srcMac: 'aa:aa:aa:aa:aa:aa', dstMac: '11:11:11:11:11:11',
+      note: '目的 MAC 填的是<b>家里路由器</b>的 LAN 口——我不知道服务器的 MAC，也不需要知道。',
+      node: 0
+    },
+    {
+      title: '第 2 跳 · 家里路由器转发',
+      srcIp: '192.168.1.10', dstIp: '93.184.216.34',
+      srcMac: '22:22:22:22:22:22', dstMac: '33:33:33:33:33:33',
+      note: '路由器拆掉旧的以太头，装上新的。<b>IP 一个字节没动。</b>',
+      node: 1
+    },
+    {
+      title: '第 3 跳 · 下一台路由器转发',
+      srcIp: '192.168.1.10', dstIp: '93.184.216.34',
+      srcMac: '44:44:44:44:44:44', dstMac: '55:55:55:55:55:55',
+      note: '再换一次。这样的"换 MAC"会发生几十次，直到抵达。',
+      node: 2
+    },
+    {
+      title: '最后一跳 · 服务器收到',
+      srcIp: '192.168.1.10', dstIp: '93.184.216.34',
+      srcMac: '66:66:66:66:66:66', dstMac: '77:77:77:77:77:77',
+      note: '网卡确认"是给我的" → 剥掉以太头 → 把 IP 包交给内核 → 内核剥 IP 头 → 交给 TCP。',
+      node: 3
+    }
+  ];
+  let i = 0;
+  const $ = id => document.getElementById(id);
+  const nodes = [...document.querySelectorAll('#hop .hop-node')];
+  const macFields = [$('pf-smac'), $('pf-dmac')];
+
+  function render(flash) {
+    const s = states[i];
+    $('hop-title').textContent = s.title;
+    $('h-sip').textContent = s.srcIp;
+    $('h-dip').textContent = s.dstIp;
+    $('h-smac').textContent = s.srcMac;
+    $('h-dmac').textContent = s.dstMac;
+    $('hop-note').innerHTML = s.note;
+    nodes.forEach((n, k) => n.classList.toggle('active', k === s.node));
+    if (flash) {
+      macFields.forEach(f => { f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); });
+    }
+  }
+  $('hop-next').addEventListener('click', () => {
+    if (i < states.length - 1) { i++; render(true); }
+  });
+  $('hop-reset').addEventListener('click', () => { i = 0; render(false); });
+  render(false);
+})();
+
+/* ============================================================ 分片计算器 */
+(function () {
+  const sizeEl = document.getElementById('frag-size');
+  const mtuEl = document.getElementById('frag-mtu');
+  const out = document.getElementById('frag-out');
+  if (!sizeEl || !mtuEl || !out) return;
+
+  function calc() {
+    const total = Math.max(1, Math.min(60000, parseInt(sizeEl.value, 10) || 0));
+    const mtu = Math.max(68, Math.min(9000, parseInt(mtuEl.value, 10) || 1500));
+    const hdr = 20;
+    const maxData = Math.floor((mtu - hdr) / 8) * 8;
+    if (maxData < 8) {
+      out.innerHTML = '<p style="font-size:.82rem;color:var(--bad)">MTU 太小了（最小 68）。</p>';
+      return;
+    }
+    const rows = [];
+    let off = 0;
+    while (off < total) {
+      const len = Math.min(maxData, total - off);
+      rows.push({ n: rows.length + 1, len, offBytes: off, offField: off / 8,
+                  mf: off + len < total ? 1 : 0 });
+      off += len;
+    }
+    let h = '<table><tr><th>片</th><th>数据长</th><th>片偏移(字节)</th>' +
+            '<th>片偏移(字段值)</th><th>MF</th></tr>';
+    for (const r of rows) {
+      h += `<tr><td>${r.n}</td><td>${r.len} B</td><td>${r.offBytes}</td>` +
+           `<td>${r.offField}</td><td>${r.mf}</td></tr>`;
+    }
+    h += '</table>';
+    h += `<p style="font-size:.82rem;color:var(--muted);margin:10px 0 0">` +
+         `共 <b style="color:var(--ink)">${rows.length}</b> 片 · ` +
+         `每片最多 ${maxData} B 数据（= (MTU−20) 向下取整到 8 的倍数）· ` +
+         `额外头部开销 ${rows.length * 20} B</p>`;
+    out.innerHTML = h;
+  }
+  sizeEl.addEventListener('input', calc);
+  mtuEl.addEventListener('input', calc);
+  calc();
+})();
+
+/* ============================================================ TCP 握手 */
+(function () {
+  const msgs = [...document.querySelectorAll('#hs .hs-msg')];
+  const next = document.getElementById('hs-next');
+  const reset = document.getElementById('hs-reset');
+  if (!msgs.length) return;
+  let s = 1;  // 先露出第一条，避免首次看到空白框
+  function render() {
+    msgs.forEach((m, i) => m.classList.toggle('show', i < s));
+    next.disabled = s >= msgs.length;
+  }
+  next.addEventListener('click', () => { if (s < msgs.length) { s++; render(); } });
+  reset.addEventListener('click', () => { s = 1; render(); });
+  render();
+})();
+
+/* ============================================================ 拥塞窗口锯齿图 */
+(function () {
+  const svg = document.getElementById('cwnd-svg');
+  if (!svg) return;
+  const W = 680, H = 260, L = 46, R = 16, T = 20, B = 36;
+  const losses = new Set([13, 29, 42]);
+  const N = 48;
+
+  // Reno 的 cwnd 轨迹：慢启动翻倍 → 拥塞避免 +1 → 丢包减半
+  const pts = [];
+  let cwnd = 1, ssthresh = 16;
+  for (let r = 0; r < N; r++) {
+    pts.push({ r, c: Math.min(cwnd, 40) });
+    if (losses.has(r)) {
+      ssthresh = Math.max(2, Math.floor(cwnd / 2));
+      cwnd = ssthresh;
+      continue;
+    }
+    if (cwnd < ssthresh) cwnd *= 2;
+    else cwnd += 1;
+  }
+
+  const maxC = 30;
+  const X = r => L + (r / (N - 1)) * (W - L - R);
+  const Y = c => H - B - (c / maxC) * (H - T - B);
+
+  let s = '';
+
+  // 横向网格
+  for (const g of [0, 10, 20, 30]) {
+    s += `<line x1="${L}" y1="${Y(g)}" x2="${W - R}" y2="${Y(g)}" ` +
+         `stroke="var(--line)" stroke-width="1"/>`;
+    s += `<text x="${L - 8}" y="${Y(g) + 4}" text-anchor="end" font-size="11" ` +
+         `fill="var(--muted)">${g}</text>`;
+  }
+  // 坐标轴
+  s += `<line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="var(--line)" stroke-width="1"/>`;
+  s += `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="var(--line)" stroke-width="1"/>`;
+  // x 刻度
+  for (const t of [0, 10, 20, 30, 40]) {
+    s += `<text x="${X(t)}" y="${H - B + 18}" text-anchor="middle" font-size="11" ` +
+         `fill="var(--muted)">${t}</text>`;
+  }
+  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" ` +
+       `fill="var(--muted)">时间（RTT）</text>`;
+  s += `<text x="${L - 8}" y="${T - 6}" text-anchor="end" font-size="11" ` +
+       `fill="var(--muted)">cwnd</text>`;
+
+  // 曲线
+  let d = '';
+  pts.forEach((p, i) => {
+    d += (i ? 'L' : 'M') + X(p.r).toFixed(1) + ' ' + Y(p.c).toFixed(1) + ' ';
+  });
+  s += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.2" ` +
+       `stroke-linejoin="round" stroke-linecap="round"/>`;
+
+  // 丢包标记
+  for (const r of losses) {
+    const p = pts[r];
+    s += `<line x1="${X(r)}" y1="${Y(p.c)}" x2="${X(r)}" y2="${H - B}" ` +
+         `stroke="var(--l5)" stroke-width="1.3" stroke-dasharray="4 4"/>`;
+    s += `<circle cx="${X(r)}" cy="${Y(p.c)}" r="4" fill="var(--l5)"/>`;
+    s += `<text x="${X(r) + 7}" y="${Y(p.c) - 6}" font-size="11" ` +
+         `fill="var(--l5)">丢包 → 减半</text>`;
+  }
+
+  svg.innerHTML = s;
+})();
+</script>
+</body>
+</html>
